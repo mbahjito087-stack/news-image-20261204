@@ -4,6 +4,20 @@
 // layout) is copied to the grader's output directory. No network, no
 // randomness, no timestamps: every run writes the same bytes.
 //
+// Deterministic copy-only behaviour, by design:
+//   - The program never draws, encodes, or transforms pixels. It reads
+//     the pre-composed entry.png next to this file and copies it byte
+//     for byte with copyFileSync, so the graded output is exactly the
+//     image that was composed and reviewed at build time.
+//   - Before copying, gateProblems() validates the PNG signature, the
+//     IHDR chunk, and the bounty limits (at most 1024x1024, at most
+//     1 MiB); any violation aborts with exit code 1 instead of writing.
+//   - The only inputs are the entry.png file and the MAKEFUN_OUTPUT_DIR
+//     environment variable (default /output). Nothing depends on the
+//     clock, locale, or environment, so repeated runs are byte-identical.
+//   - compose.py (build time only) is what produced entry.png; it is not
+//     invoked here, which keeps the graded run free of fonts and Pillow.
+//
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';

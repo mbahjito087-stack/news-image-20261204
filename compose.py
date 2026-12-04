@@ -15,6 +15,20 @@ Stories are the verified news of Friday 4 December 2026:
   Kyiv   Russia strikes a Kyiv shopping centre in a deadly wave of attacks
   also   strongest El Nino on record set to peak (UN); India passes
          women's reservation bills; Gukesh draws game 7 in Geneva
+
+Layout (1024x1024, top to bottom):
+  masthead   y 0-118, navy band, gold rule, "THE WORLD IN ONE DAY"
+  hero       y 118-510, art/hero.png cropped to a 1024x392 band, caption
+             strip y 470-510 naming the Aleutian quake
+  lead       y 528-628, headline + two-line deck on the quake
+  stories    y 668-920, three rows (BEIJING / WASHINGTON / KYIV), each a
+             red kicker, bold headline and one-line body, hairline rules
+  also       y ~922-974, "ALSO TODAY" strip, wrapped to fit
+  footer     y 992-1015, hairline rule + closing line
+All text is drawn with DejaVu fonts from the system font directory; the
+output is validated before exit: the canvas must be exactly 1024x1024
+and entry.png at most 1 MiB, so a layout or font regression fails loudly
+instead of shipping a wrong-sized image.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -139,7 +153,13 @@ def main():
 
     out = os.path.join(HERE, "entry.png")
     img.save(out, "PNG", optimize=True)
-    print("wrote", out, os.path.getsize(out), "bytes")
+    # Validate the composed image before reporting success: the canvas
+    # must be exactly 1024x1024 and the file at most 1 MiB, matching
+    # the bounty limits that main.ts re-checks at run time.
+    assert img.size == (W, H), f"canvas is {img.size}, expected {(W, H)}"
+    size = os.path.getsize(out)
+    assert size <= 1_048_576, f"entry.png is {size} bytes (max 1 MiB)"
+    print("wrote", out, size, "bytes")
 
 
 if __name__ == "__main__":
