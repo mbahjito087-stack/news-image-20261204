@@ -1,0 +1,48 @@
+// news-image-20261204 — "The World in One Day", Friday 4 December 2026.
+// Node 22, standard library only. The entry image (entry.png, composed at
+// build time from AI-generated hero art plus a deterministic newspaper
+// layout) is copied to the grader's output directory. No network, no
+// randomness, no timestamps: every run writes the same bytes.
+//
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SRC = new URL('./entry.png', import.meta.url);
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const DEST = join(OUT_DIR, 'entry.png');
+
+const MAX_BYTES = 1_048_576;
+const MAX_SIDE = 1024;
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function gateProblems(buf: Buffer): string[] {
+  const problems: string[] = [];
+  if (buf.length < 24 || !PNG_SIG.every((v, i) => buf[i] === v)) {
+    return ['entry.png is not a PNG'];
+  }
+  if (buf.toString('ascii', 12, 16) !== 'IHDR') {
+    return ['entry.png has no IHDR chunk'];
+  }
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  if (width > MAX_SIDE || height > MAX_SIDE) {
+    problems.push(`entry.png is ${width}x${height} (max ${MAX_SIDE}x${MAX_SIDE})`);
+  }
+  if (buf.length > MAX_BYTES) {
+    problems.push(`entry.png is ${buf.length} bytes (max ${MAX_BYTES})`);
+  }
+  return problems;
+}
+
+const bytes = readFileSync(SRC);
+const problems = gateProblems(bytes);
+if (problems.length > 0) {
+  for (const p of problems) console.error(`gate: ${p}`);
+  process.exit(1);
+}
+
+mkdirSync(OUT_DIR, { recursive: true });
+copyFileSync(SRC, DEST);
+console.log(`wrote ${DEST} (${bytes.length} bytes, 1024x1024 PNG)`);
